@@ -1,0 +1,65 @@
+name: Build iOS IPA
+
+on:
+  push:
+    branches: [ main ]
+  workflow_dispatch:
+
+jobs:
+  build-ios:
+    runs-on: macos-14
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+        - name: Setup Node.js
+          uses: actions/setup-node@v4
+          with:
+            node-version: 22
+
+        - name: Install Capacitor and plugins
+          run: |
+            npm init -y
+            npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/ios@6 @capacitor/local-notifications@6 @capgo/capacitor-speech-recognition --legacy-peer-deps
+            npx cap init "Voice Planner" "com.voiceplanner.app" --web-dir="www"
+            npx cap add ios
+            npx cap sync ios
+
+        - name: Add Info.plist permissions
+          run: |
+            PLIST="ios/App/App/Info.plist"
+            /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string 'Нужен доступ к микрофону для голосового ввода задач'" "$PLIST" || /usr/libexec/PlistBuddy -c "Set :NSMicrophoneUsageDescription 'Нужен доступ к микрофону для голосового ввода задач'" "$PLIST"
+            /usr/libexec/PlistBuddy -c "Add :NSSpeechRecognitionUsageDescription string 'Нужен доступ к распознаванию речи для голосового ввода задач'" "$PLIST" || /usr/libexec/PlistBuddy -c "Set :NSSpeechRecognitionUsageDescription 'Нужен доступ к распознаванию речи для голосового ввода задач'" "$PLIST"
+
+        - name: Install CocoaPods
+          run: |
+            cd ios/App
+            pod install
+
+        - name: Build unsigned archive
+          run: |
+            cd ios/App
+            xcodebuild archive \
+              -workspace App.xcworkspace \
+              -scheme App \
+              -archivePath ./build/App.xcarchive \
+              -destination "generic/platform=iOS" \
+              CODE_SIGNING_ALLOWED=NO \
+              CODE_SIGNING_REQUIRED=NO \
+              CODE_SIGN_IDENTITY="" \
+              DEVELOPMENT_TEAM="" \
+              -quiet
+
+        - name: Package IPA
+          run: |
+            cd ios/App/build
+            mkdir -p Payload
+            cp -r App.xcarchive/Products/Applications/*.app Payload/
+            zip -r VoicePlanner-unsigned.ipa Payload/
+
+        - name: Upload IPA
+          uses: actions/upload-artifact@v4
+          with:
+            name: ios-ipa
+            path: ios/App/build/VoicePlanner-unsigned.ipa
+            retention-days: 7
