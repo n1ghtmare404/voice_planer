@@ -20,7 +20,7 @@ jobs:
       - name: Install Capacitor and plugins
         run: |
           npm init -y
-          npm install @capacitor/core@6 @capacitor/cli@6 @capacitor/ios@6 @capacitor/local-notifications@6 @capgo/capacitor-speech-recognition@6 --legacy-peer-deps
+          npm install @capacitor/core@latest @capacitor/cli@latest @capacitor/ios@latest @capacitor/local-notifications@latest @capgo/capacitor-speech-recognition@latest --legacy-peer-deps
           npx cap init "Voice Planner" "com.voiceplanner.app" --web-dir="www"
           npx cap add ios
           npx cap sync ios
