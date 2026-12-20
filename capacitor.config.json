@@ -1,0 +1,6 @@
+{
+  "appId": "com.planner.voice",
+  "appName": "План",
+  "webDir": "www",
+  "ios": { "contentInset": "never" }
+}
