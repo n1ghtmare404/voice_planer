@@ -1,0 +1,33 @@
+name: Build IPA
+on:
+  workflow_dispatch:
+  push:
+jobs:
+  build:
+    runs-on: macos-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 20
+      - run: npm install
+      - run: npx cap add ios
+      - name: Permissions text
+        run: |
+          P=ios/App/App/Info.plist
+          /usr/libexec/PlistBuddy -c "Add :NSMicrophoneUsageDescription string Голосовой ввод задач" $P
+          /usr/libexec/PlistBuddy -c "Add :NSSpeechRecognitionUsageDescription string Распознавание речи для задач" $P
+      - run: npx cap sync ios
+      - name: Build
+        run: |
+          cd ios/App
+          xcodebuild -workspace App.xcworkspace -scheme App -configuration Release -sdk iphoneos -derivedDataPath build CODE_SIGNING_ALLOWED=NO CODE_SIGNING_REQUIRED=NO CODE_SIGN_IDENTITY=""
+      - name: Pack IPA
+        run: |
+          mkdir Payload
+          cp -R ios/App/build/Build/Products/Release-iphoneos/App.app Payload/
+          zip -qr Planner.ipa Payload
+      - uses: actions/upload-artifact@v4
+        with:
+          name: Planner-ipa
+          path: Planner.ipa
